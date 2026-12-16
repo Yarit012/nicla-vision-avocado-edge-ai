@@ -1,39 +1,124 @@
-# Evidencia visual del desarrollo
+# Evidencia del desarrollo
 
-Estas capturas corresponden a hitos reales observados durante la implementación.
+Esta sección resume los hitos observados durante la implementación. Las capturas originales formaron parte de la sesión de desarrollo, pero el repositorio conserva aquí la evidencia técnica reproducible en forma de logs, errores y resultados confirmados.
 
 ## 1. OpenMV no podía tomar el puerto inicialmente
 
-![OpenMV access denied](assets/01_openmv_access_denied.png)
+Mensaje observado:
+
+```text
+Error: Acceso denegado
+```
+
+Se resolvió cerrando Arduino IDE / Serial Monitor, reconectando la Nicla y completando el flujo DFU/OpenMV.
 
 ## 2. Firmware DFU actualizado correctamente
 
-![DFU complete](assets/02_openmv_dfu_complete.png)
+Log observado:
 
-## 3. Dataset inicial en OpenMV
+```text
+Opening DFU capable USB device...
+Device ID 2341:035f
+Download 100%
+File downloaded successfully
+```
 
-![Dataset classes](assets/03_dataset_classes.png)
+OpenMV informó posteriormente:
+
+```text
+¡Actualización de firmware DFU completa!
+```
+
+## 3. Dataset inicial
+
+Se trabajó con carpetas OpenMV:
+
+```text
+aguacate.class/
+unknown.class/
+banana.class/
+manzana.class/
+```
+
+La primera fase funcional usó únicamente `aguacate` y `unknown`.
 
 ## 4. Error por ejecutar un script OpenMV desde CPython/VS Code
 
-![Wrong runtime CSI](assets/04_wrong_runtime_csi.png)
+```text
+ModuleNotFoundError: No module named 'csi'
+```
 
-El módulo `csi` pertenece al entorno OpenMV/MicroPython y no existe como módulo estándar en Python de escritorio.
+El módulo `csi` pertenece a OpenMV/MicroPython y no al Python de escritorio.
 
-## 5. Error `Failed to allocate tensors`
+## 5. Error de memoria / tensores
 
-![Failed to allocate tensors](assets/05_failed_allocate_tensors.png)
+Durante el despliegue se observaron:
 
-Este error motivó el análisis de memoria/compatibilidad y la reconversión del modelo ligero.
+```text
+MemoryError: Out of memory
+```
 
-## 6. Error de API `tuple object is not callable`
+y:
 
-![Tuple error](assets/06_tuple_object_error.png)
+```text
+ValueError: Failed to allocate tensors
+```
 
-Se corrigió usando `blob.rect` y `blob.area` como atributos.
+Esto llevó a abandonar MobileNetV2 para la placa y diseñar una CNN ligera de 64×64, además de ajustar la cuantización para compatibilidad con OpenMV.
 
-## 7. Configuración inicial de FOMO en Edge Impulse
+## 6. Modelo ligero cargado correctamente
 
-![FOMO impulse setup](assets/07_fomo_impulse_setup.png)
+Salida confirmada:
 
-La captura muestra entrada 96×96, bloque `Image` y `Object Detection`; el mapeo de clases todavía requería normalización.
+```text
+MODELO CARGADO
+Labels: ['aguacate\r', 'unknown\r']
+Input: ((1, 64, 64, 3),)
+Output: ((1, 2),)
+RAM: 22624
+```
+
+## 7. Error de API en bounding box
+
+Error observado:
+
+```text
+TypeError: 'tuple' object isn't callable
+```
+
+Se corrigió reemplazando:
+
+```python
+blob.rect()
+blob.area()
+```
+
+por:
+
+```python
+blob.rect
+blob.area
+```
+
+La localización híbrida funcionó después de este cambio.
+
+## 8. Configuración FOMO
+
+La configuración preparada en Edge Impulse fue:
+
+```text
+Image width: 96
+Image height: 96
+Resize mode: Squash
+Processing block: Image
+Learning block: Object Detection / FOMO
+```
+
+Durante la importación apareció:
+
+```text
+Output features
+4 (0, 1, 2, aguacate)
+```
+
+Por eso se creó `src/fomo/prepare_dataset_single_class.py` para fusionar las clases YOLO originales en una sola clase `aguacate`.
