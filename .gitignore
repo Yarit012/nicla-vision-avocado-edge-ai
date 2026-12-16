@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Generated models
+*.keras
+*.h5
+*.tflite
+
+# Local datasets
+*.class/
+data/raw/
+data/private/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+*.autosave
+_temp_*/
