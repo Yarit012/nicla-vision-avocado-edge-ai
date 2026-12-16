@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the repository and the third-party datasets referenced in docs/09_references.md."
+title: "Nicla Vision Avocado Edge AI"
+type: software
+authors:
+  - family-names: "Parra"
+    given-names: "Diego"
+date-released: 2026-12-16
